@@ -148,6 +148,10 @@ export function findHoliday(plan, key) {
   return plan.holidays.find((h) => key >= h.start && key <= (h.end || h.start));
 }
 
+export function findEvent(plan, key) {
+  return (plan.events || []).find((ev) => key >= ev.start && key <= (ev.end || ev.start));
+}
+
 function findRotation(plan, key) {
   for (let i = plan.rotations.length - 1; i >= 0; i--) {
     const r = plan.rotations[i];
@@ -163,7 +167,9 @@ export function isHalfStatus(status) {
 export function getDayStatus(plan, key, teamId) {
   const override = plan.overrides[key]?.[teamId];
   const holiday = findHoliday(plan, key);
-  if (override) return { status: override, source: 'override', holiday };
+  const event = findEvent(plan, key);
+  if (override) return { status: override, source: 'override', holiday, event };
+  if (event) return { status: 'office', source: 'event', holiday, event };
   if (holiday?.half) {
     // 'auto' keeps the working half where the rotation would put the team.
     const half = holiday.half === 'auto' ? (getRotationStatus(plan, key, teamId).status === 'office' ? 'office' : 'home') : holiday.half;
@@ -207,6 +213,7 @@ export function createDefaultPlan() {
       },
     ],
     holidays: [],
+    events: [],
     overrides: {},
   };
 }
@@ -255,6 +262,16 @@ export function normalizePlan(raw) {
     }))
     .sort((a, b) => a.start.localeCompare(b.start));
 
+  const events = (Array.isArray(raw.events) ? raw.events : [])
+    .filter((ev) => ev && isValidKey(ev.start) && (!ev.end || (isValidKey(ev.end) && ev.end >= ev.start)))
+    .map((ev) => ({
+      id: String(ev.id || uid()),
+      name: String(ev.name || 'Event').slice(0, 80),
+      start: ev.start,
+      end: ev.end || ev.start,
+    }))
+    .sort((a, b) => a.start.localeCompare(b.start));
+
   const overrides = {};
   if (raw.overrides && typeof raw.overrides === 'object') {
     for (const [key, val] of Object.entries(raw.overrides)) {
@@ -271,6 +288,7 @@ export function normalizePlan(raw) {
     teams,
     rotations,
     holidays,
+    events,
     overrides,
   };
 }

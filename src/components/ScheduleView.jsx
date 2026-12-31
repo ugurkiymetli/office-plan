@@ -6,11 +6,13 @@ import {
   CalendarRange,
   ChevronLeft,
   ChevronRight,
+  Sparkles,
   Users,
 } from 'lucide-react';
 import {
   STATUS,
   addDays,
+  findEvent,
   formatDate,
   formatRange,
   getDayStatus,
@@ -182,6 +184,12 @@ export default function ScheduleView({ plan, initialTeamId }) {
               </div>
               <div className="min-w-0">
                 <h2 className="font-outfit font-extrabold text-2xl sm:text-3xl leading-tight">{t(`hero.${heroStatus.status}`)}</h2>
+                {heroStatus.event && (
+                  <p className="text-sm font-semibold flex items-center gap-1.5 text-violet-700 dark:text-violet-300">
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    {heroStatus.event.name}
+                  </p>
+                )}
                 {heroStatus.holiday && <p className="text-sm font-semibold">{heroStatus.holiday.name}</p>}
                 {heroStatus.source.startsWith('personal-') && <p className="text-sm">{t('personal.changed')}</p>}
               </div>
@@ -238,6 +246,7 @@ export default function ScheduleView({ plan, initialTeamId }) {
                         <p className="font-outfit font-bold text-sm">{formatDate(k, { weekday: 'long' })}</p>
                         <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate sm:whitespace-normal">
                           {formatDate(k, { day: 'numeric', month: 'short' })}
+                          {s.event ? ` · ${s.event.name}` : ''}
                           {s.holiday ? ` · ${s.holiday.name}` : ''}
                           {overlap ? ` · ${s.source.startsWith('personal-') ? t('personal.overlap', { team: teamName(other) }) : t('schedule.bothInOffice')}` : ''}
                           {s.source.startsWith('personal-') ? ` · ${t('personal.changed')}` : ''}
@@ -268,20 +277,35 @@ export default function ScheduleView({ plan, initialTeamId }) {
             onMonthChange={setMonth}
             selectedKey={selected}
             onSelect={setSelected}
-            getCellClass={(k) => STATUS[myStatus(k).status].cell}
-            renderExtra={(k) =>
-              getDayStatus(plan, k, other.id).status === 'office' ? (
-                <TeamDot team={other} className="w-1.5 h-1.5" />
-              ) : (
-                <span className="w-1.5 h-1.5" />
-              )
-            }
+            getCellClass={(k) => {
+              const base = STATUS[myStatus(k).status].cell;
+              return findEvent(plan, k) ? `${base} ring-1 ring-inset ring-violet-500/60 dark:ring-violet-400/60` : base;
+            }}
+            renderExtra={(k) => {
+              const st = myStatus(k).status;
+              const Icon = STATUS_ICONS[st];
+              const hasEvent = Boolean(findEvent(plan, k));
+              const otherInOffice = getDayStatus(plan, k, other.id).status === 'office';
+              return (
+                <span className="flex items-center justify-center gap-1 h-3.5">
+                  {hasEvent ? (
+                    <Sparkles className="w-3 h-3 text-violet-600 dark:text-violet-300 shrink-0" />
+                  ) : st !== 'weekend' ? (
+                    <Icon className="w-3 h-3 opacity-80 shrink-0" />
+                  ) : null}
+                  {otherInOffice && <TeamDot team={other} className="w-1.5 h-1.5 shrink-0" />}
+                </span>
+              );
+            }}
           />
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {['office', 'home', 'holiday', 'none'].map((s) => (
               <StatusBadge key={s} status={s} />
             ))}
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-violet-700 dark:text-violet-300">
+              <Sparkles className="w-3 h-3" /> {t('event.badge')}
+            </span>
             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
               <TeamDot team={other} className="w-1.5 h-1.5" /> {t('schedule.inOffice', { team: teamName(other) })}
             </span>

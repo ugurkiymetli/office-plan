@@ -10,9 +10,10 @@ function buildMonthGrid(year, month) {
   const lead = (first.getDay() + 6) % 7;
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const cells = [];
-  for (let i = 0; i < lead; i++) cells.push(null);
+  for (let i = lead - 1; i >= 0; i--) cells.push(toKey(new Date(year, month, -i, 12)));
   for (let d = 1; d <= daysInMonth; d++) cells.push(toKey(new Date(year, month, d, 12)));
-  while (cells.length % 7) cells.push(null);
+  let nextDay = 1;
+  while (cells.length % 7) cells.push(toKey(new Date(year, month + 1, nextDay++, 12)));
   return cells;
 }
 
@@ -20,6 +21,7 @@ export default function MonthCalendar({ month, onMonthChange, getCellClass, rend
   const { t } = useI18n();
   const { year, month: m } = month;
   const cells = buildMonthGrid(year, m);
+  const monthPrefix = `${year}-${String(m + 1).padStart(2, '0')}`;
   const today = todayKey();
   const title = new Date(year, m, 1).toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' });
 
@@ -58,23 +60,24 @@ export default function MonthCalendar({ month, onMonthChange, getCellClass, rend
             {weekdayName(d.value)}
           </div>
         ))}
-        {cells.map((key, i) =>
-          key ? (
+        {cells.map((key) => {
+          const isOutside = !key.startsWith(monthPrefix);
+          return (
             <button
               key={key}
               type="button"
               onClick={() => onSelect?.(key)}
               className={`relative aspect-square sm:aspect-[4/3] rounded-lg flex flex-col items-center justify-center gap-0.5 text-sm font-outfit font-bold transition-all hover:brightness-95 dark:hover:brightness-125 ${getCellClass(key)} ${
-                key === today ? 'ring-2 ring-neutral-900 dark:ring-neutral-100' : ''
-              } ${selectedKey === key ? 'outline-2 outline-offset-1 outline-dashed outline-neutral-500' : ''}`}
+                isOutside ? 'opacity-45 hover:opacity-80' : ''
+              } ${key === today ? 'ring-2 ring-neutral-900 dark:ring-neutral-100' : ''} ${
+                selectedKey === key ? 'outline-2 outline-offset-1 outline-dashed outline-neutral-500' : ''
+              }`}
             >
-              <span>{Number(key.slice(8))}</span>
+              <span className="leading-none">{Number(key.slice(8))}</span>
               {renderExtra?.(key)}
             </button>
-          ) : (
-            <div key={`e${i}`} />
-          )
-        )}
+          );
+        })}
       </div>
     </div>
   );

@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Repeat,
   RotateCcw,
+  Sparkles,
   Trash2,
   Upload,
   Users,
@@ -27,6 +28,7 @@ import {
   WEEKDAYS,
   addDays,
   daysBetween,
+  findEvent,
   formatDate,
   formatRange,
   getDayStatus,
@@ -621,6 +623,67 @@ function HolidaysCard({ plan, updatePlan }) {
   );
 }
 
+/* ----------------------------- Events ----------------------------- */
+
+function EventsCard({ plan, updatePlan }) {
+  const { t } = useI18n();
+  const [form, setForm] = useState({ name: '', start: '', end: '' });
+  const valid = form.name.trim() && form.start && (!form.end || form.end >= form.start);
+  const events = plan.events || [];
+
+  const add = (e) => {
+    e.preventDefault();
+    if (!valid) return;
+    const ev = { id: uid(), name: form.name.trim(), start: form.start, end: form.end || form.start };
+    updatePlan((p) => ({ ...p, events: [...(p.events || []), ev].sort((a, b) => a.start.localeCompare(b.start)) }));
+    setForm({ name: '', start: '', end: '' });
+  };
+
+  const remove = (id) => updatePlan((p) => ({ ...p, events: (p.events || []).filter((ev) => ev.id !== id) }));
+
+  return (
+    <Card icon={Sparkles} title={t('event.title')} hint={t('event.hint')}>
+      <form onSubmit={add} className="space-y-3">
+        <Field label={t('event.name')} hint={t('event.nameHint')}>
+          <Input value={form.name} maxLength={80} placeholder={t('event.namePlaceholder')} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={t('event.from')} hint={t('event.fromHint')}>
+            <Input type="date" value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} />
+          </Field>
+          <Field label={t('event.to')} hint={t('event.toHint')}>
+            <Input type="date" value={form.end} min={form.start} onChange={(e) => setForm({ ...form, end: e.target.value })} />
+          </Field>
+        </div>
+        <Button type="submit" variant="primary" size="md" disabled={!valid} className="w-full">
+          <Plus className="w-4 h-4" /> {t('event.add')}
+        </Button>
+      </form>
+
+      <ul className="space-y-2">
+        {events.map((ev) => (
+          <li key={ev.id} className={listItem}>
+            <div className="min-w-0">
+              <p className="font-outfit font-bold text-sm truncate flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-violet-600 dark:text-violet-300 shrink-0" />
+                <span className="truncate">{ev.name}</span>
+              </p>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                {ev.start === ev.end ? formatDate(ev.start) : `${formatDate(ev.start)} → ${formatDate(ev.end)}`}
+                {` · ${t('event.allHands')}`}
+              </p>
+            </div>
+            <Button type="button" variant="danger" size="sm" aria-label={t('common.delete')} onClick={() => remove(ev.id)}>
+              <Trash2 className="w-3.5 h-3.5" />
+            </Button>
+          </li>
+        ))}
+        {!events.length && <li className="text-sm text-neutral-500 dark:text-neutral-400">{t('event.empty')}</li>}
+      </ul>
+    </Card>
+  );
+}
+
 /* ---------------------------- Calendar ---------------------------- */
 
 const BULK_STATUS = ['office', 'home', 'off', 'auto'];
@@ -672,10 +735,11 @@ function CalendarCard({ plan, updatePlan }) {
 
   const cellClass = (k) => {
     const statuses = plan.teams.map((tm) => getDayStatus(plan, k, tm.id).status);
-    if (statuses.every((s) => s === 'holiday' || s === 'off' || isHalfStatus(s))) return STATUS.holiday.cell;
-    if (statuses.every((s) => s === 'weekend')) return STATUS.weekend.cell;
-    if (statuses.every((s) => s === 'none')) return STATUS.none.cell;
-    return 'bg-neutral-100/80 text-neutral-800 dark:bg-neutral-800/60 dark:text-neutral-200';
+    let base = 'bg-neutral-100/80 text-neutral-800 dark:bg-neutral-800/60 dark:text-neutral-200';
+    if (statuses.every((s) => s === 'holiday' || s === 'off' || isHalfStatus(s))) base = STATUS.holiday.cell;
+    else if (statuses.every((s) => s === 'weekend')) base = STATUS.weekend.cell;
+    else if (statuses.every((s) => s === 'none')) base = STATUS.none.cell;
+    return findEvent(plan, k) ? `${base} ring-1 ring-inset ring-violet-500/60 dark:ring-violet-400/60` : base;
   };
 
   return (
@@ -699,7 +763,8 @@ function CalendarCard({ plan, updatePlan }) {
         onSelect={setSelected}
         getCellClass={cellClass}
         renderExtra={(k) => (
-          <span className="flex items-center gap-0.5 h-1.5">
+          <span className="flex items-center gap-0.5 h-3">
+            {findEvent(plan, k) && <Sparkles className="w-2.5 h-2.5 text-violet-600 dark:text-violet-300" />}
             {plan.teams.map((tm) =>
               getDayStatus(plan, k, tm.id).status === 'office' ? <TeamDot key={tm.id} team={tm} className="w-1.5 h-1.5" /> : null
             )}
@@ -769,13 +834,14 @@ function CalendarCard({ plan, updatePlan }) {
 export default function AdminView({ plan, isDraft, username, updatePlan, replacePlan, discardDraft, publishPlan, logout }) {
   const { t } = useI18n();
   const [section, setSection] = useState('rotations');
-  const sections = ['rotations', 'holidays', 'calendar', 'settings'].map((value) => ({ value, label: t(`admin.${value}`) }));
+  const sections = ['rotations', 'holidays', 'events', 'calendar', 'settings'].map((value) => ({ value, label: t(`admin.${value}`) }));
 
   return (
     <div className="space-y-6">
       <Segmented options={sections} value={section} onChange={setSection} />
       {section === 'rotations' && <RotationsCard plan={plan} updatePlan={updatePlan} />}
       {section === 'holidays' && <HolidaysCard plan={plan} updatePlan={updatePlan} />}
+      {section === 'events' && <EventsCard plan={plan} updatePlan={updatePlan} />}
       {section === 'calendar' && <CalendarCard plan={plan} updatePlan={updatePlan} />}
       {section === 'settings' && (
         <>

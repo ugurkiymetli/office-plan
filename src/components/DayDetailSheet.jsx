@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Info } from 'lucide-react';
-import { formatDate, getDayStatus } from '../lib/schedule';
+import { Info, Sparkles } from 'lucide-react';
+import { findEvent, formatDate, getDayStatus } from '../lib/schedule';
 import { InfoTip, Segmented, StatusBadge, TeamBadge } from './ui';
 import { useI18n } from '../lib/i18n';
 import { Drawer, DrawerContent } from '@/components/arc/drawer/drawer';
@@ -28,17 +28,25 @@ export default function DayDetailSheet({ plan, dateKey, onClose, editable = fals
   if (!dateKey) return null;
   const firstStatus = getDayStatus(plan, dateKey, plan.teams[0].id);
   const holiday = firstStatus.holiday;
+  const event = findEvent(plan, dateKey);
+  const description = [event?.name, holiday?.name].filter(Boolean).join(' · ') || t('day.details');
 
   if (onSetPersonal) {
     return (
       <Drawer open={Boolean(dateKey)} onOpenChange={(open) => { if (!open) onClose(); }}>
         <DrawerContent
           title={formatDate(dateKey, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-          description={holiday?.name || t('day.details')}
+          description={description}
           side={desktop ? 'right' : 'bottom'}
           style={desktop ? { '--drawer-size': 'min(42rem, calc(100vw - var(--space-6)))' } : undefined}
         >
           <div className="space-y-4">
+            {event && (
+              <div className="flex items-center gap-2 p-3 rounded-xl border bg-violet-500/10 border-violet-500/20 text-violet-700 dark:text-violet-300 text-sm font-semibold">
+                <Sparkles className="w-4 h-4 shrink-0" />
+                <span>{event.name} · {t('event.allHands')}</span>
+              </div>
+            )}
             <div className="flex items-center justify-between gap-3">
               <h3 className="text-base font-medium">{t('personal.title')}</h3>
               <StatusBadge status={personalStatus.status} />
@@ -64,11 +72,17 @@ export default function DayDetailSheet({ plan, dateKey, onClose, editable = fals
     <Drawer open={Boolean(dateKey)} onOpenChange={(open) => { if (!open) onClose(); }}>
       <DrawerContent
         title={formatDate(dateKey, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-        description={holiday?.name || t('day.details')}
+        description={description}
         side={desktop ? 'right' : 'bottom'}
         style={desktop ? { '--drawer-size': 'min(42rem, calc(100vw - var(--space-6)))' } : undefined}
       >
         <div className="space-y-4">
+        {event && (
+          <div className="flex items-center gap-2 p-3 rounded-xl border bg-violet-500/10 border-violet-500/20 text-violet-700 dark:text-violet-300 text-sm font-semibold">
+            <Sparkles className="w-4 h-4 shrink-0" />
+            <span>{event.name} · {t('event.allHands')}</span>
+          </div>
+        )}
         <ul className="space-y-2">
           {plan.teams.map((team) => {
             const s = getDayStatus(plan, dateKey, team.id);
