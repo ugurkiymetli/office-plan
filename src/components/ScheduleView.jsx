@@ -281,7 +281,7 @@ export default function ScheduleView({ plan, initialTeamId }) {
                 const o = getDayStatus(plan, k, other.id);
                 const overlap = s.status === 'office' && o.status === 'office';
                 return (
-                  <li key={k}>
+                  <li key={k} className="min-w-0">
                     <button
                       type="button"
                       onClick={() => setSelected(k)}
@@ -289,7 +289,7 @@ export default function ScheduleView({ plan, initialTeamId }) {
                         k === today ? 'ring-2 ring-neutral-900 dark:ring-neutral-100' : ''
                       }`}
                     >
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="font-outfit font-bold text-sm">{formatDate(k, { weekday: 'long' })}</p>
                         <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate sm:whitespace-normal">
                           {formatDate(k, { day: 'numeric', month: 'short' })}
