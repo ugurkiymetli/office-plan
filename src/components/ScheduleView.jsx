@@ -192,19 +192,17 @@ export default function ScheduleView({ plan, initialTeamId }) {
                 )}
                 {heroStatus.holiday && <p className="text-sm font-semibold">{heroStatus.holiday.name}</p>}
                 {heroStatus.source.startsWith('personal-') && <p className="text-sm">{t('personal.changed')}</p>}
+                {showNextOffice && (
+                  <p className="text-xs font-semibold opacity-80 mt-1">{t('schedule.nextOffice', { date: formatDate(nextOffice) })}</p>
+                )}
               </div>
             </div>
-            {(showOtherTeam || showNextOffice) && (
+            {showOtherTeam && (
               <div className="mt-4 pt-4 border-t border-current/10 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-semibold">
-                {showOtherTeam && (
-                  <span className="flex items-center gap-1.5">
-                    <span className="opacity-70">{t('schedule.otherTeam')}:</span>
-                    <TeamDot team={other} /> {teamName(other)} · {t(`otherTeamStatus.${heroOtherStatus.status}`)}
-                  </span>
-                )}
-                {showNextOffice && (
-                  <span>{t('schedule.nextOffice', { date: formatDate(nextOffice) })}</span>
-                )}
+                <span className="flex items-center gap-1.5">
+                  <span className="opacity-70">{t('schedule.otherTeam')}:</span>
+                  <TeamDot team={other} /> {teamName(other)} · {t(`otherTeamStatus.${heroOtherStatus.status}`)}
+                </span>
               </div>
             )}
           </section>
