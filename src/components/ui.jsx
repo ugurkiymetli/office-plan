@@ -106,13 +106,19 @@ export function InfoTip({ text, label }) {
   );
 }
 
-export function Card({ icon: Icon, title, hint, actions, children, className = '' }) {
+export function Card({ icon: Icon, title, hint, actions, children, className = '', collapsed = false }) {
   return (
     <section
-      className={`bg-white dark:bg-neutral-900/40 p-5 sm:p-6 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-lg dark:shadow-2xl animate-fade-in transition-all space-y-5 ${className}`}
+      className={`bg-white dark:bg-neutral-900/40 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-lg dark:shadow-2xl animate-fade-in transition-all ${
+        collapsed ? 'px-5 py-4 sm:px-6 lg:p-6 space-y-0 lg:space-y-5' : 'p-5 sm:p-6 space-y-5'
+      } ${className}`}
     >
       {title && (
-        <div className="flex items-center justify-between gap-3 pb-4 border-b border-neutral-200 dark:border-neutral-800/80">
+        <div
+          className={`flex items-center justify-between gap-3 ${
+            collapsed ? 'pb-0 border-b-0 lg:pb-4 lg:border-b lg:border-neutral-200 lg:dark:border-neutral-800/80' : 'pb-4 border-b border-neutral-200 dark:border-neutral-800/80'
+          }`}
+        >
           <div className="flex items-center gap-2.5 min-w-0">
             {Icon && <Icon className="w-5 h-5 shrink-0 text-neutral-900 dark:text-neutral-100" />}
             <h2 className="text-lg font-bold text-neutral-900 dark:text-neutral-100 font-outfit truncate">{title}</h2>

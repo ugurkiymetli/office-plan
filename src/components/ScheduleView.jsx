@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import {
   CalendarDays,
   CalendarRange,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Sparkles,
@@ -83,10 +84,39 @@ export default function ScheduleView({ plan, initialTeamId }) {
   });
   const [selected, setSelected] = useState(null);
   const [weekOffset, setWeekOffset] = useState(0);
+  const [weekOpen, setWeekOpen] = useState(true);
+  const [monthOpen, setMonthOpen] = useState(true);
+  const [prefsLoaded, setPrefsLoaded] = useState(false);
 
   useEffect(() => {
     setRealIsAfter18(new Date().getHours() >= 18);
   }, []);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('office-plan:schedule-prefs') || 'null');
+      if (saved && typeof saved === 'object') {
+        if (typeof saved.weekOffset === 'number' && Number.isFinite(saved.weekOffset)) setWeekOffset(saved.weekOffset);
+        if (saved.month && typeof saved.month.year === 'number' && typeof saved.month.month === 'number') {
+          setMonth({ year: saved.month.year, month: saved.month.month });
+        }
+        if (typeof saved.weekOpen === 'boolean') setWeekOpen(saved.weekOpen);
+        if (typeof saved.monthOpen === 'boolean') setMonthOpen(saved.monthOpen);
+      }
+    } catch {
+      // ignore storage errors
+    }
+    setPrefsLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!prefsLoaded) return;
+    try {
+      localStorage.setItem('office-plan:schedule-prefs', JSON.stringify({ weekOffset, month, weekOpen, monthOpen }));
+    } catch {
+      // ignore storage errors
+    }
+  }, [prefsLoaded, weekOffset, month, weekOpen, monthOpen]);
 
   const onTeamChange = (id) => {
     setTeamId(id);
@@ -208,7 +238,25 @@ export default function ScheduleView({ plan, initialTeamId }) {
           </section>
 
           {/* Week View */}
-          <Card icon={CalendarRange} title={t('schedule.week')}>
+          <Card
+            icon={CalendarRange}
+            title={t('schedule.week')}
+            collapsed={!weekOpen}
+            actions={
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="lg:hidden"
+                aria-expanded={weekOpen}
+                aria-label={t('schedule.week')}
+                onClick={() => setWeekOpen((o) => !o)}
+              >
+                <ChevronDown className={`w-4 h-4 transition-transform ${weekOpen ? 'rotate-180' : ''}`} />
+              </Button>
+            }
+          >
+            <div className={`${weekOpen ? 'block' : 'hidden lg:block'} space-y-5`}>
             <div className="flex items-center justify-between gap-2">
               <Button type="button" variant="secondary" size="sm" onClick={() => setWeekOffset((w) => w - 1)} aria-label={t('week.prev')}>
                 <ChevronLeft className="w-4 h-4" />
@@ -257,11 +305,31 @@ export default function ScheduleView({ plan, initialTeamId }) {
                 );
               })}
           </ul>
+            </div>
           </Card>
         </div>
 
         {/* Month View */}
-        <Card icon={CalendarDays} title={t('schedule.month')} className="min-w-0">
+        <Card
+          icon={CalendarDays}
+          title={t('schedule.month')}
+          className="min-w-0"
+          collapsed={!monthOpen}
+          actions={
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="lg:hidden"
+              aria-expanded={monthOpen}
+              aria-label={t('schedule.month')}
+              onClick={() => setMonthOpen((o) => !o)}
+            >
+              <ChevronDown className={`w-4 h-4 transition-transform ${monthOpen ? 'rotate-180' : ''}`} />
+            </Button>
+          }
+        >
+          <div className={`${monthOpen ? 'block' : 'hidden lg:block'} space-y-5`}>
           <div className="grid grid-cols-3 gap-2">
             {['office', 'home', 'holiday'].map((k) => (
               <div key={k} className={`p-3 rounded-xl border text-center ${HERO_STYLE[k]}`}>
@@ -308,6 +376,7 @@ export default function ScheduleView({ plan, initialTeamId }) {
             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
               <TeamDot team={other} className="w-1.5 h-1.5" /> {t('schedule.inOffice', { team: teamName(other) })}
             </span>
+          </div>
           </div>
         </Card>
       </div>
