@@ -96,6 +96,11 @@ const en = {
   'schedule.today': 'Today',
   'schedule.tomorrow': 'Tomorrow',
   'schedule.nextOffice': 'Next office day: {date}',
+  'schedule.otherTeam': 'Other team',
+  'otherTeamStatus.office': 'Working at office',
+  'otherTeamStatus.home': 'Working from home',
+  'otherTeamStatus.half-office': 'Half day · office',
+  'otherTeamStatus.half-home': 'Half day · home',
 
   'debug.title': 'Debug & Test Panel',
   'debug.reset': 'Reset Real Time',
@@ -369,6 +374,11 @@ const tr = {
   'schedule.tomorrow': 'Yarın',
   'schedule.after18': '18:00 sonrası',
   'schedule.nextOffice': 'Sonraki ofis günü: {date}',
+  'schedule.otherTeam': 'Diğer ekip',
+  'otherTeamStatus.office': 'Ofiste çalışıyor',
+  'otherTeamStatus.home': 'Evden çalışıyor',
+  'otherTeamStatus.half-office': 'Yarım gün · ofis',
+  'otherTeamStatus.half-home': 'Yarım gün · ev',
 
   'debug.title': 'Test & Hata Ayıklama Paneli',
   'debug.reset': 'Gerçek Zamana Dön',

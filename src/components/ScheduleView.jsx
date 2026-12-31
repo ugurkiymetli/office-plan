@@ -198,7 +198,8 @@ export default function ScheduleView({ plan, initialTeamId }) {
               <div className="mt-4 pt-4 border-t border-current/10 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-semibold">
                 {showOtherTeam && (
                   <span className="flex items-center gap-1.5">
-                    <TeamDot team={other} /> {teamName(other)}: {t(`status.${heroOtherStatus.status}`)}
+                    <span className="opacity-70">{t('schedule.otherTeam')}:</span>
+                    <TeamDot team={other} /> {teamName(other)} · {t(`otherTeamStatus.${heroOtherStatus.status}`)}
                   </span>
                 )}
                 {showNextOffice && (
